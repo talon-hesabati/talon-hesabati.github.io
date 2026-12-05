@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  sb, pad, todayBaku, shiftMonth, monthTitle, shortDate, dateTimeBaku, timeBaku, fmtJid, normCode, errText, go,
+  sb, pad, todayBaku, shiftMonth, monthTitle, shortDate, dateTimeBaku, timeBaku, fmtJid, normCode, errText, go, who,
   AZ_WEEK_SHORT, Icon, Plate, Badge, ErrorLine,
   type TalonRow, type Contact, type ReportRow,
 } from './lib'
@@ -154,7 +154,7 @@ export function TalonsPage() {
                 <td data-l="Nişan"><Plate plate={t.plate} /></td>
                 <td data-l="Talon №" className="mono small">{t.talon_no || '—'}</td>
                 <td data-l="Marka">{t.brand_model || '—'}</td>
-                <td data-l="Kimdən">{t.from_name || '—'}</td>
+                <td data-l="Kimdən">{t.from_name ? who(t.from_name) : '—'}</td>
                 <td data-l="Gəlib">{t.in_day ? <a href={`#/gun/${t.in_day}`} onClick={(e) => e.stopPropagation()}>{shortDate(t.in_day)}</a> : '—'}</td>
                 <td data-l="Atılıb">{t.out_count > 0 ? `${t.out_count} dəfə · ${dateTimeBaku(t.last_out_at).slice(0, 10)}` : '—'}</td>
                 <td data-l="Status"><span className="tags">

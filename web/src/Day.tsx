@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go,
+  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go, who,
   Icon, Plate, Badge, Modal, ErrorLine,
   type DayReport, type EventRow, type ReportRow, type Dir,
 } from './lib'
@@ -95,7 +95,7 @@ export default function DayPage({ day }: { day: string }) {
                 <li key={e.id}>
                   <button className="row" onClick={() => setEdit(e)}>
                     <span className="seq">{e.seq ?? '–'}</span>
-                    <span className="name">{e.chat_name || 'Naməlum'}</span>
+                    <span className="name">{who(e.chat_name)}</span>
                     <Plate plate={e.plate} talonNo={e.talon_no} />
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
@@ -115,7 +115,7 @@ export default function DayPage({ day }: { day: string }) {
               {outgoing.map((e) => (
                 <li key={e.id}>
                   <button className="row" onClick={() => setEdit(e)}>
-                    <span className="name">{e.chat_name || 'Naməlum'}</span>
+                    <span className="name">{who(e.chat_name)}</span>
                     <Plate plate={e.plate} talonNo={e.talon_no} />
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
@@ -229,7 +229,7 @@ export function EditPanel({ talonId, event, onClose, onChanged }: {
       {event && (
         <div className="meta">
           <Badge tone={event.direction === 'in' ? 'green' : 'blue'}>{event.direction === 'in' ? 'gələn' : 'atılan'}</Badge>
-          <span>{event.chat_name || 'Naməlum'}</span>
+          <span>{who(event.chat_name)}</span>
           <span className="muted">{timeBaku(event.happened_at)}</span>
           {event.is_manual && <Badge tone="grey">əl ilə</Badge>}
         </div>

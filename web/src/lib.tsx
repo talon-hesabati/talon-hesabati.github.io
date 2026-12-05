@@ -216,3 +216,13 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 export function ErrorLine({ text }: { text: string }) {
   return text ? <div className="err" role="alert">{text}</div> : null
 }
+
+/** Göstəriləcək ad: kontakt adı; ad yoxdursa nömrə, qrup və ya "Naməlum" */
+export function who(name: string | null | undefined): string {
+  const v = (name || '').trim()
+  if (!v) return 'Naməlum'
+  if (v.endsWith('@s.whatsapp.net')) return fmtJid(v)
+  if (v.endsWith('@g.us')) return 'Qrup'
+  if (v.includes('@')) return 'Naməlum'
+  return v
+}
