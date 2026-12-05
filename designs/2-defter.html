@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Dəftər — Talon hesabatı</title>
+<script>document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';function tg(){var d=document.documentElement.dataset;d.theme=d.theme=='dark'?'light':'dark'}</script>
+<style>
+:root{
+  --desk:#ece6d6;--paper:#fffdf6;--ink:#1d2a48;--ink2:#4a5470;--rule:#c8d5ea;--margin:#d98c8c;--spine:#2d3a5c;--spine-fg:#f3eee0;
+  --blue:#1f4fb3;--red:#b3261e;--green:#2d6a2f;--amber:#8a4b00;--hl:#fff2a8;
+  --serif:"Iowan Old Style",Cambria,"Palatino Linotype",Georgia,serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --desk:#121317;--paper:#1c1e24;--ink:#ebe6d8;--ink2:#b3ad9e;--rule:#323a4d;--margin:#8f4a4f;--spine:#0b0c0f;--spine-fg:#e7e1d0;
+  --blue:#8fb0ff;--red:#ff9b92;--green:#9bd49a;--amber:#f0c070;--hl:#4a431c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font:16px/1.5 var(--serif);color:var(--ink);background:var(--desk);-webkit-text-size-adjust:100%}
+body{margin:0}
+h1,h2,p{margin:0}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{display:flex;min-height:100vh}
+.side{width:220px;flex:none;position:sticky;top:0;height:100vh;background:var(--spine);color:var(--spine-fg);padding:28px 0 20px;display:flex;flex-direction:column}
+.brand{padding:0 24px 6px;font-style:italic;font-size:22px;line-height:1.2}
+.brand small{display:block;font-style:normal;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-top:6px}
+.toc{margin-top:26px;display:flex;flex-direction:column}
+.nav{display:flex;align-items:baseline;gap:8px;padding:9px 24px;color:var(--spine-fg);text-decoration:none;font-size:16px;opacity:.82}
+.nav::after{content:"";flex:1;border-bottom:1px dotted currentColor;opacity:.45;order:2}
+.nav b{order:3;font-weight:400;font-size:13px;opacity:.85}
+.nav:hover{opacity:1}
+.nav.on{opacity:1;background:var(--paper);color:var(--ink);margin-right:-1px;border-radius:0}
+.side .tgl{margin:auto 20px 0}
+.tabs{display:none}
+
+.main{flex:1;min-width:0;padding:28px 32px 56px}
+.sheet{max-width:1080px;margin:0 auto;background:var(--paper);border:1px solid var(--rule);padding:30px 40px 36px 84px;position:relative}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:64px;border-left:2px solid var(--margin)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:3px double var(--ink);padding-bottom:12px}
+.daynav{display:flex;align-items:center;gap:10px}
+h1{font-style:italic;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em}
+.status{font-size:14px;color:var(--ink2);margin-top:6px}
+.status b{color:var(--green);font-weight:600}
+.ib{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:50%;background:transparent;cursor:pointer;padding:0;color:var(--ink)}
+.ib:disabled{opacity:.3;cursor:default}
+.acts{display:flex;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-size:15px;border-radius:3px;white-space:nowrap}
+.btn:hover{background:var(--hl)}
+.btn-p{background:var(--ink);color:var(--paper)}
+.btn-p:hover{background:var(--ink);opacity:.9}
+.tgl{border-style:dashed;font-style:italic}
+.side .tgl{border-color:var(--spine-fg);color:var(--spine-fg)}
+.side .tgl:hover{background:transparent;opacity:.85}
+[data-theme=dark] .sun,:root:not([data-theme=dark]) .moon{display:none}
+
+.totals{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 8px}
+.t{padding:4px 18px 10px;border-left:1px solid var(--rule)}
+.t:first-child{border-left:0;padding-left:0}
+.t span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.t b{display:block;font-weight:400;font-size:46px;line-height:1.05;font-variant-numeric:oldstyle-nums;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.t em{font-size:15px;color:var(--ink2);margin-left:6px}
+.t.g b{color:var(--green)}.t.bl b{color:var(--blue)}.t.a b{color:var(--amber)}
+
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;margin-top:22px}
+h2{font-style:italic;font-weight:400;font-size:24px;line-height:40px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--ink)}
+h2 small{font-style:normal;font-size:13px;color:var(--ink2)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-align:left;height:30px;border-bottom:1px solid var(--rule)}
+td{height:42px;border-bottom:1px solid var(--rule);vertical-align:middle;padding-right:8px}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--hl)}
+.seq{position:relative}
+.seq span{position:absolute;right:calc(100% + 28px);top:50%;transform:translateY(-50%);font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.time{font-family:var(--mono);font-size:13px;color:var(--ink2);text-align:right;padding-right:0}
+.num{font-family:var(--mono);font-size:14px}
+.plate{display:inline-block;border:1.5px solid var(--ink);border-radius:3px;padding:2px 7px 1px;font:600 13px/1.3 var(--mono);letter-spacing:.06em;white-space:nowrap}
+.plate::before{content:"AZ";font-size:9px;letter-spacing:0;color:var(--blue);margin-right:5px;vertical-align:1px}
+.st{font-style:italic;font-size:15px;white-space:nowrap}
+.st.ok{color:var(--blue)}
+.st.ok::before{content:"✓ "}
+.st.left{color:var(--amber);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.stamp{display:inline-block;margin-right:6px;font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--red);border:1.5px solid var(--red);padding:3px 5px;border-radius:2px;vertical-align:1px}
+
+.note{margin-top:30px}
+.note textarea{display:block;width:100%;border:0;resize:vertical;padding:0;min-height:126px;font-size:17px;font-style:italic;line-height:42px;background:transparent repeating-linear-gradient(to bottom,transparent 0 41px,var(--rule) 41px 42px);color:var(--ink)}
+.note textarea:focus{outline:none;background-color:transparent}
+.nf{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px;color:var(--ink2)}
+
+@media (max-width:1000px){.spread{grid-template-columns:1fr;gap:28px}}
+@media (max-width:640px){
+  .side{display:none}
+  .main{padding:0 0 84px}
+  .sheet{border:0;border-bottom:1px solid var(--rule);padding:18px 16px 24px 46px}
+  .sheet::before{left:34px}
+  h1{font-size:25px}
+  .head{align-items:flex-start}
+  .daynav{width:100%;justify-content:space-between}
+  .daynav>div{flex:1}
+  .acts{width:100%}
+  .acts .btn-p{flex:1;justify-content:center;height:44px}
+  .acts .tgl{height:44px}
+  .tgl .lbl{display:none}
+  .totals{grid-template-columns:1fr 1fr;gap:14px 0}
+  .t:nth-child(3){border-left:0;padding-left:0}
+  .t b{font-size:38px}
+  .seq span{right:calc(100% + 16px);font-size:13px}
+  th.h-time,td.time{width:44px}
+  td{height:auto;padding:10px 6px 10px 0}
+  .in table,.in tbody{display:block}
+  .in thead{display:none}
+  .in tr{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:center;border-bottom:1px solid var(--rule)}
+  .in td{border:0;height:auto;padding:4px 0 10px}
+  .in td.who{grid-column:1/-1;padding:10px 0 2px}
+  .in td.time{width:auto;text-align:left}
+  .acts{--mtgl:inline-flex}
+  .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--spine);color:var(--spine-fg);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;color:inherit;text-decoration:none;opacity:.78}
+  .tab .i{width:22px;height:22px}
+  .tab.on{opacity:1;font-style:italic;text-decoration:underline;text-underline-offset:4px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <nav class="side" aria-label="Menyu">
+    <div class="brand">Talon hesabatı<small>Dəftər · 2026</small></div>
+    <div class="toc">
+      <a class="nav on" href="#" aria-current="page">Bu gün<b>6</b></a>
+      <a class="nav" href="#">Təqvim<b>XII</b></a>
+      <a class="nav" href="#">Talonlar<b>212</b></a>
+      <a class="nav" href="#">Kontaktlar<b>38</b></a>
+      <a class="nav" href="#">Ayarlar<b>·</b></a>
+    </div>
+    <button class="btn tgl" onclick="tg()"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-day"/></svg><span class="moon">Gecə səhifəsi</span><span class="sun">Gündüz səhifəsi</span></button>
+  </nav>
+
+  <main class="main">
+    <article class="sheet">
+      <header class="head">
+        <div class="daynav">
+          <button class="ib" aria-label="Əvvəlki gün"><svg class="i"><use href="#i-left"/></svg></button>
+          <div>
+            <h1>6 dekabr 2026, bazar</h1>
+            <p class="status"><b>✓</b> Hesabat 20:01-də göndərildi</p>
+          </div>
+          <button class="ib" aria-label="Növbəti gün" disabled><svg class="i"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="acts">
+          <button class="btn tgl" onclick="tg()" aria-label="İşıqlı / qaranlıq rejim" style="display:var(--mtgl,none)"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-day"/></svg></button>
+          <button class="btn btn-p">+ Əl ilə əlavə et</button>
+        </div>
+      </header>
+
+      <section class="totals" aria-label="Günün yekunu">
+        <div class="t g"><span>Gələn</span><b>5</b></div>
+        <div class="t bl"><span>Atılan</span><b>4<em>(6 dəfə)</em></b></div>
+        <div class="t a"><span>Bu gün qalan</span><b>1</b></div>
+        <div class="t"><span>Ümumi qalıq</span><b>3</b></div>
+      </section>
+
+      <div class="spread">
+        <section class="in">
+          <h2>Aldıqlarım <small>5 talon</small></h2>
+          <table>
+            <thead><tr><th class="h-who">Kimdən</th><th>Nişan</th><th class="h-time" style="text-align:right">Vaxt</th><th style="text-align:right">Qeyd</th></tr></thead>
+            <tbody>
+              <tr><td class="who seq"><span>1</span>Seyidi</td><td><span class="plate">44 CJ 193</span></td><td class="time">09:12</td><td style="text-align:right"><span class="st ok">atılıb</span></td></tr>
+              <tr><td class="who seq"><span>2</span>Elvin usta</td><td><span class="plate">10 AB 123</span></td><td class="time">10:47</td><td style="text-align:right"><span class="st ok">atılıb</span></td></tr>
+              <tr><td class="who seq"><span>3</span>Rəşad Qarayev</td><td><span class="plate">90 BA 456</span></td><td class="time">12:05</td><td style="text-align:right"><span class="st ok">atılıb</span></td></tr>
+              <tr><td class="who seq"><span>4</span>Şükür Ağdaş</td><td><span class="plate">77 KL 210</span></td><td class="time">14:38</td><td style="text-align:right"><span class="stamp">yoxla</span><span class="st ok">atılıb</span></td></tr>
+              <tr><td class="who seq"><span>5</span>Gülnarə xanım</td><td><span class="plate">99 ZZ 001</span></td><td class="time">17:20</td><td style="text-align:right"><span class="st left">qalıb</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h2>Verdiklərim <small>6 dəfə</small></h2>
+          <table>
+            <thead><tr><th>Kimə</th><th>Nişan</th><th class="h-time" style="text-align:right">Vaxt</th></tr></thead>
+            <tbody>
+              <tr><td>Kamran Əliyev</td><td><span class="plate">44 CJ 193</span></td><td class="time">09:30</td></tr>
+              <tr><td class="num">+994 55 111 22 33</td><td><span class="plate">44 CJ 193</span></td><td class="time">09:31</td></tr>
+              <tr><td>Oğuz Avto</td><td><span class="plate">10 AB 123</span></td><td class="time">11:02</td></tr>
+              <tr><td>Kamran Əliyev</td><td><span class="plate">90 BA 456</span></td><td class="time">12:40</td></tr>
+              <tr><td class="num">+994 50 234 56 78</td><td><span class="plate">77 KL 210</span></td><td class="time">15:05</td></tr>
+              <tr><td>Çingiz Hüseynov</td><td><span class="plate">77 KL 210</span></td><td class="time">15:07</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <section class="note">
+        <h2>Günün qeydi</h2>
+        <textarea aria-label="Günün qeydi">Gülnarə xanımın talonu sabaha qaldı.
+Şükürün nişanını yoxla — fotoda ö/o qarışıqdır. Çingizə zəng et.</textarea>
+        <div class="nf"><span>Son yazı 19:44</span><button class="btn btn-p">Yadda saxla</button></div>
+      </section>
+    </article>
+  </main>
+
+  <nav class="tabs" aria-label="Menyu">
+    <a class="tab on" href="#" aria-current="page"><svg class="i"><use href="#i-day"/></svg>Bu gün</a>
+    <a class="tab" href="#"><svg class="i"><use href="#i-cal"/></svg>Təqvim</a>
+    <a class="tab" href="#"><svg class="i"><use href="#i-list"/></svg>Talonlar</a>
+    <a class="tab" href="#"><svg class="i"><use href="#i-gear"/></svg>Ayarlar</a>
+  </nav>
+</div>
+</body>
+</html>

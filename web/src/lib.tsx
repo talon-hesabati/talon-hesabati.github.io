@@ -1,5 +1,5 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { SUPABASE_KEY, SUPABASE_URL, TZ } from './config'
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -171,6 +171,8 @@ const ICONS: Record<string, ReactNode> = {
   x: <path d="M6 6l12 12M18 6L6 18" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
   alert: <><path d="M12 3.5L2.5 20h19L12 3.5z" /><path d="M12 10v4.5M12 17.5v.01" /></>,
 }
 export function Icon({ name, size = 18 }: { name: keyof typeof ICONS | string; size?: number }) {
@@ -225,4 +227,49 @@ export function who(name: string | null | undefined): string {
   if (v.endsWith('@g.us')) return 'Qrup'
   if (v.includes('@')) return 'Naməlum'
   return v
+}
+
+/* ---------- Ağ / qara rejim ---------- */
+export type ThemePref = 'auto' | 'light' | 'dark'
+const THEME_KEY = 'theme'
+const darkMq = () => window.matchMedia('(prefers-color-scheme: dark)')
+function readPref(): ThemePref {
+  try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' ? v : 'auto' } catch { return 'auto' }
+}
+function applyPref(p: ThemePref) {
+  const el = document.documentElement
+  if (p === 'auto') delete el.dataset.theme; else el.dataset.theme = p
+  try { if (p === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, p) } catch { /* ignore */ }
+  window.dispatchEvent(new Event('themechange'))
+}
+/** pref: istifadəçi seçimi; dark: hazırda qara görünürmü */
+export function useTheme() {
+  const [pref, setPref] = useState<ThemePref>(readPref)
+  const [sysDark, setSysDark] = useState(() => darkMq().matches)
+  useEffect(() => {
+    const mq = darkMq()
+    const onMq = () => setSysDark(mq.matches)
+    const onChange = () => setPref(readPref())
+    mq.addEventListener('change', onMq)
+    window.addEventListener('themechange', onChange)
+    return () => { mq.removeEventListener('change', onMq); window.removeEventListener('themechange', onChange) }
+  }, [])
+  const dark = pref === 'dark' || (pref === 'auto' && sysDark)
+  return { pref, dark, set: applyPref }
+}
+
+/** 24 saatlıq vaxt sahəsi (brauzer dilindən asılı olmayaraq "HH:MM") */
+export const isTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+export function TimeInput({ value, onChange, ...rest }:
+  { value: string; onChange: (v: string) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  function handle(raw: string) {
+    let d = raw.replace(/\D/g, '').slice(0, 4)
+    if (d.length === 1 && Number(d) > 2) d = '0' + d
+    onChange(d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d)
+  }
+  return (
+    <input {...rest} className={`time-in ${rest.className ?? ''}`.trim()} value={value} inputMode="numeric" autoComplete="off"
+      placeholder={rest.placeholder ?? '20:00'} maxLength={5} pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+      title="Saat:dəqiqə, məsələn 20:00" onChange={(e) => handle(e.target.value)} />
+  )
 }

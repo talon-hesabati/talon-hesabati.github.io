@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   sb, pad, todayBaku, shiftMonth, monthTitle, shortDate, dateTimeBaku, timeBaku, fmtJid, normCode, errText, go, who,
   AZ_WEEK_SHORT, Icon, Plate, Badge, ErrorLine,
-  type TalonRow, type Contact, type ReportRow,
+  TimeInput, isTime, useTheme, type ThemePref, type TalonRow, type Contact, type ReportRow,
 } from './lib'
 import { EditPanel } from './Day'
 
@@ -267,7 +267,8 @@ export function ContactsPage() {
                   </div>
                 </div>
                 <label className="switch">
-                  <input type="checkbox" checked={c.selected} onChange={() => toggle(c)} />
+                  <input type="checkbox" role="switch" checked={c.selected} onChange={() => toggle(c)}
+                    aria-label={`${c.name || (c.is_group ? 'WhatsApp qrupu' : fmtJid(c.jid))} — analiz et`} />
                   <span className="track" aria-hidden="true" />
                   <span className="sw-l">Analiz et</span>
                 </label>
@@ -307,7 +308,7 @@ export function SettingsPage({ email }: { email: string }) {
   }, [])
 
   function add() {
-    if (!times || !/^\d{2}:\d{2}$/.test(newTime) || times.includes(newTime)) return
+    if (!times || !isTime(newTime) || times.includes(newTime)) return
     setTimes([...times, newTime].sort()); setNewTime(''); setState('')
   }
   async function save() {
@@ -343,8 +344,9 @@ export function SettingsPage({ email }: { email: string }) {
                 ))}
               </div>
               <div className="add-time">
-                <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label="Yeni vaxt" />
-                <button className="btn" onClick={add} disabled={!newTime}><Icon name="plus" size={16} /> Əlavə et</button>
+                <TimeInput value={newTime} onChange={setNewTime} aria-label="Yeni vaxt"
+                  onKeyDown={(e) => { if (e.key === 'Enter' && isTime(newTime)) add() }} />
+                <button className="btn" onClick={add} disabled={!isTime(newTime)}><Icon name="plus" size={16} /> Əlavə et</button>
               </div>
               <div className="row-end">
                 {state === 'ok' && !dirty && <span className="muted">Yadda saxlanıldı</span>}
@@ -356,6 +358,8 @@ export function SettingsPage({ email }: { email: string }) {
           )}
         </div>
       </section>
+
+      <ThemeCard />
 
       <section className="card">
         <div className="card-h"><h2>Hesab</h2></div>
@@ -390,5 +394,24 @@ export function SettingsPage({ email }: { email: string }) {
           </ul>}
       </section>
     </div>
+  )
+}
+
+function ThemeCard() {
+  const t = useTheme()
+  const opts: [ThemePref, string][] = [['auto', 'Avtomatik'], ['light', 'Ağ'], ['dark', 'Qara']]
+  return (
+    <section className="card">
+      <div className="card-h"><h2>Görünüş</h2></div>
+      <div className="pad">
+        <div className="seg seg3" role="radiogroup" aria-label="Rejim">
+          {opts.map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={t.pref === v} className={t.pref === v ? 'on' : ''}
+              onClick={() => t.set(v)}>{l}</button>
+          ))}
+        </div>
+        <p className="muted small" style={{ marginTop: 8 }}>Avtomatik: telefonun / kompüterin ayarına uyğun.</p>
+      </div>
+    </section>
   )
 }

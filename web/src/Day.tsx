@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go, who,
+  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go, who, TimeInput, isTime,
   Icon, Plate, Badge, Modal, ErrorLine,
   type DayReport, type EventRow, type ReportRow, type Dir,
 } from './lib'
@@ -100,6 +100,7 @@ export default function DayPage({ day }: { day: string }) {
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
                       {e.is_sent ? <Badge tone="blue">atıldı</Badge> : <Badge tone="amber">qalıb</Badge>}
+                      <span className="time">{timeBaku(e.happened_at)}</span>
                     </span>
                   </button>
                 </li>
@@ -291,7 +292,7 @@ function AddForm({ day, onClose, onDone }: { day: string; onClose: () => void; o
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!plate.trim() && !talonNo.trim()) { setErr('Nişan və ya talon nömrəsi yazın.'); return }
-    if (!/^\d{2}:\d{2}$/.test(time)) { setErr('Vaxtı yazın.'); return }
+    if (!isTime(time)) { setErr('Vaxtı 24 saat formatında yazın, məsələn 14:30.'); return }
     setBusy(true); setErr('')
     const { error } = await sb.rpc('add_manual_event', {
       p_direction: dir, p_plate: plate.trim() || null, p_talon_no: talonNo.trim() || null,
@@ -318,7 +319,7 @@ function AddForm({ day, onClose, onDone }: { day: string; onClose: () => void; o
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seyidi" autoComplete="off" />
         </label>
         <label>Vaxt
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
+          <TimeInput value={time} onChange={setTime} required />
         </label>
         <ErrorLine text={err} />
         <div className="row-end">

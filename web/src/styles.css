@@ -26,8 +26,29 @@
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+    --bg: #0f0f0f;
+    --surface: #161616;
+    --tint: #1e1e1e;
+    --hover: #1b1b1b;
+    --text: #ededed;
+    --muted: #a3a3a3;
+    --line: #2a2a2a;
+    --line-strong: #3a3a3a;
+    --primary: #ededed;
+    --on-primary: #111111;
+    --green: #4ade80;  --green-bg: rgba(74, 222, 128, .14);
+    --blue: #60a5fa;   --blue-bg: rgba(96, 165, 250, .15);
+    --amber: #fbbf24;  --amber-bg: rgba(251, 191, 36, .14);
+    --red: #f87171;    --red-bg: rgba(248, 113, 113, .15);
+    --violet: #a78bfa; --violet-bg: rgba(167, 139, 250, .16);
+    --grey-bg: #262626;
+  }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+  color-scheme: dark;
     --bg: #0f0f0f;
     --surface: #161616;
     --tint: #1e1e1e;
@@ -318,3 +339,11 @@ input.mono { text-transform: uppercase; }
   .tbl td[data-l="Gəlib"]::before, .tbl td[data-l="Atılıb"]::before { content: attr(data-l) ": "; }
   .tbl td.mono::before { font-family: system-ui, sans-serif; }
 }
+
+/* ---------- Theme switch ---------- */
+.side .theme-btn { margin-top: auto; }
+.theme-btn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r); border: 0; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; text-align: left; }
+.theme-btn:hover { background: var(--tint); color: var(--text); }
+.seg.seg3 { grid-template-columns: 1fr 1fr 1fr; }
+.time-in { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; width: 100%; }
+.add-time .time-in { width: 110px; }

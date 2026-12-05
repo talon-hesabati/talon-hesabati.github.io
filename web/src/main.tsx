@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import './styles.css'
-import { sb, useRoute, todayBaku, isDay, dateTimeBaku, errText, Icon, ErrorLine } from './lib'
+import { sb, useRoute, todayBaku, isDay, dateTimeBaku, errText, Icon, ErrorLine, useTheme } from './lib'
 import DayPage from './Day'
 import { CalendarPage, TalonsPage, ContactsPage, SettingsPage } from './Pages'
 
@@ -133,6 +133,7 @@ function Shell({ email, wa }: { email: string; wa: WaState | null }) {
             <Icon name={n.icon} /> {n.label}
           </a>
         ))}
+        <ThemeButton />
       </nav>
       <main className="main">
         {waDown && (
@@ -157,6 +158,16 @@ function Shell({ email, wa }: { email: string; wa: WaState | null }) {
         })}
       </nav>
     </div>
+  )
+}
+
+function ThemeButton() {
+  const t = useTheme()
+  return (
+    <button className="theme-btn" onClick={() => t.set(t.dark ? 'light' : 'dark')}
+      aria-label={t.dark ? 'Ağ rejimə keç' : 'Qara rejimə keç'}>
+      <Icon name={t.dark ? 'sun' : 'moon'} /> {t.dark ? 'Ağ rejim' : 'Qara rejim'}
+    </button>
   )
 }
 
