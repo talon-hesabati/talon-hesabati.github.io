@@ -6,3 +6,4 @@ dist/
 *.local
 supabase/ISLET.sql
 supabase/SON.sql
+designs/
