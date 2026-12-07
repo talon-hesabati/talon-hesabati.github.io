@@ -27,7 +27,7 @@ create table if not exists public.contacts (
   jid              text primary key,                    -- 99450...@s.whatsapp.net | ...@g.us | ...@lid
   name             text,
   is_group         boolean not null default false,
-  selected         boolean not null default false,      -- true = gələn talonlar analiz olunur
+  selected         boolean not null default true,       -- true = gələn talonlar analiz olunur (yeni kontakt avtomatik yanılı)
   last_message_at  timestamptz,
   created_at       timestamptz not null default now()
 );

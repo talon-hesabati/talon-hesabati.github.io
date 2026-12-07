@@ -231,7 +231,7 @@ export function ContactsPage() {
       <header className="page-h">
         <div><h1>Kontaktlar</h1><div className="sub">{list ? `${selectedCount} söhbət analiz olunur` : ''}</div></div>
       </header>
-      <p className="hint">Yalnız seçilmiş söhbətlərdən gələn talonlar sayılır. Göndərdiyiniz talonlar hara getsə də sayılır.</p>
+      <p className="hint">Yeni yazan hər nömrə avtomatik yanılı gəlir və ondan gələn talonlar sayılır. Söndürdüyünüz söhbətlərdən gələn talonlar sayılmır. Göndərdiyiniz talonlar hara getsə də sayılır.</p>
       <div className="toolbar">
         <label className="search">
           <Icon name="search" size={16} />
