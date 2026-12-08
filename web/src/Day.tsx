@@ -97,8 +97,7 @@ export default function DayPage({ day }: { day: string }) {
                   <button className="row" onClick={() => setEdit(e)}>
                     <span className="seq">{e.seq ?? '–'}</span>
                     <span className="name">{who(e.chat_name)}</span>
-                    <Plate plate={e.plate} talonNo={e.talon_no} />
-                    {e.car_year && <span className="year">{e.car_year}</span>}
+                    <span className="plate-y"><Plate plate={e.plate} talonNo={e.talon_no} />{e.car_year && <span className="year">{e.car_year}</span>}</span>
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
                       {e.is_sent ? <Badge tone="blue">atıldı</Badge> : <Badge tone="amber">qalıb</Badge>}
@@ -119,8 +118,7 @@ export default function DayPage({ day }: { day: string }) {
                 <li key={e.id}>
                   <button className="row" onClick={() => setEdit(e)}>
                     <span className="name">{who(e.chat_name)}</span>
-                    <Plate plate={e.plate} talonNo={e.talon_no} />
-                    {e.car_year && <span className="year">{e.car_year}</span>}
+                    <span className="plate-y"><Plate plate={e.plate} talonNo={e.talon_no} />{e.car_year && <span className="year">{e.car_year}</span>}</span>
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
                       {lastSent && new Date(e.happened_at) > new Date(lastSent.sent_at!) &&

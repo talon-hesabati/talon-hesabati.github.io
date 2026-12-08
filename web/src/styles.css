@@ -214,6 +214,7 @@ input.mono { text-transform: uppercase; }
   font-size: 13px; letter-spacing: .02em; white-space: nowrap; background: var(--surface);
 }
 .plate-alt { color: var(--muted); }
+.plate-y { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
 .year { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .row-start { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .excel-range { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
