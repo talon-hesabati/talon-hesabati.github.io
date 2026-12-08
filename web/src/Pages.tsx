@@ -101,7 +101,7 @@ export function TalonsPage() {
     let alive = true
     setLoading(true)
     let query = sb.from('v_talons')
-      .select('id,seq,talon_no,plate,brand_model,needs_review,note,from_name,in_day,in_at,out_count,last_out_at,first_out_day,is_left', { count: 'exact' })
+      .select('id,seq,talon_no,plate,brand_model,car_year,needs_review,note,from_name,in_day,in_at,out_count,last_out_at,first_out_day,is_left', { count: 'exact' })
     if (filter === 'left') query = query.eq('is_left', true)
     if (filter === 'sent') query = query.gt('out_count', 0)
     if (filter === 'review') query = query.eq('needs_review', true)
@@ -144,7 +144,7 @@ export function TalonsPage() {
       <div className="card">
         <table className="tbl">
           <thead>
-            <tr><th>№</th><th>Nişan</th><th>Talon №</th><th>Marka</th><th>Kimdən</th><th>Gəlib</th><th>Atılıb</th><th>Status</th></tr>
+            <tr><th>№</th><th>Nişan</th><th>Talon №</th><th>Marka</th><th>İl</th><th>Kimdən</th><th>Gəlib</th><th>Atılıb</th><th>Status</th></tr>
           </thead>
           <tbody>
             {rows.map((t) => (
@@ -154,6 +154,7 @@ export function TalonsPage() {
                 <td data-l="Nişan"><Plate plate={t.plate} /></td>
                 <td data-l="Talon №" className="mono small">{t.talon_no || '—'}</td>
                 <td data-l="Marka">{t.brand_model || '—'}</td>
+                <td data-l="İl">{t.car_year || '—'}</td>
                 <td data-l="Kimdən">{t.from_name ? who(t.from_name) : '—'}</td>
                 <td data-l="Gəlib">{t.in_day ? <a href={`#/gun/${t.in_day}`} onClick={(e) => e.stopPropagation()}>{shortDate(t.in_day)}</a> : '—'}</td>
                 <td data-l="Atılıb">{t.out_count > 0 ? `${t.out_count} dəfə · ${dateTimeBaku(t.last_out_at).slice(0, 10)}` : '—'}</td>
@@ -359,6 +360,8 @@ export function SettingsPage({ email }: { email: string }) {
         </div>
       </section>
 
+      <CustomerMsgCard />
+
       <ThemeCard />
 
       <section className="card">
@@ -394,6 +397,96 @@ export function SettingsPage({ email }: { email: string }) {
           </ul>}
       </section>
     </div>
+  )
+}
+
+// ---------- Müştərilərə gün sonu mesajı ----------
+type CmMode = 'off' | 'preview' | 'live'
+type CmRow = { id: number; day: string; chat_jid: string; mode: CmMode; status: ReportRow['status']; sent_at: string | null; error: string | null }
+const CM_MODES: [CmMode, string][] = [['off', 'Söndürülüb'], ['preview', 'Sınaq: yalnız mənə'], ['live', 'Müştərilərə']]
+
+function CustomerMsgCard() {
+  const [mode, setMode] = useState<CmMode | null>(null)
+  const [time, setTime] = useState('')
+  const [saved, setSaved] = useState<{ mode: CmMode; time: string } | null>(null)
+  const [rows, setRows] = useState<CmRow[] | null>(null)
+  const [err, setErr] = useState('')
+  const [state, setState] = useState<'' | 'saving' | 'ok'>('')
+
+  useEffect(() => {
+    sb.from('settings').select('customer_msg_mode,customer_msg_time').eq('id', 1).maybeSingle().then(({ data, error }) => {
+      if (error) { setErr(errText(error)); return }
+      const m = (data?.customer_msg_mode ?? 'off') as CmMode
+      const t = String(data?.customer_msg_time ?? '18:30').slice(0, 5)
+      setMode(m); setTime(t); setSaved({ mode: m, time: t })
+    })
+    sb.from('customer_messages').select('id,day,chat_jid,mode,status,sent_at,error')
+      .order('id', { ascending: false }).limit(30)
+      .then(({ data, error }) => { if (error) setErr(errText(error)); setRows((data ?? []) as CmRow[]) })
+  }, [])
+
+  async function save() {
+    if (!mode) return
+    if (!isTime(time)) { setErr('Vaxtı 24 saat formatında yazın, məsələn 18:30.'); return }
+    setState('saving'); setErr('')
+    const { error } = await sb.from('settings')
+      .update({ customer_msg_mode: mode, customer_msg_time: time, updated_at: new Date().toISOString() }).eq('id', 1)
+    if (error) { setErr(errText(error)); setState(''); return }
+    setSaved({ mode, time }); setState('ok')
+  }
+
+  const dirty = !!saved && (saved.mode !== mode || saved.time !== time)
+
+  return (
+    <section className="card">
+      <div className="card-h"><h2>Müştərilərə gün sonu mesajı</h2></div>
+      <div className="pad">
+        <p className="muted small">
+          Hər müştəriyə öz söhbətinə, talon nömrəsindən: o gün ondan aldıqlarınız və ona verdikləriniz
+          (maşın nömrəsi / ili). Eyni şəkil yenə gəlibsə yanına “eynisi, təkrar” yazılır. Mesajlar arasında 20 saniyə fasilə olur.
+        </p>
+        {mode === null ? <div className="muted">Yüklənir…</div> : (
+          <>
+            <div className="seg seg3" role="radiogroup" aria-label="Müştəri mesajları">
+              {CM_MODES.map(([v, l]) => (
+                <button key={v} type="button" role="radio" aria-checked={mode === v} className={mode === v ? 'on' : ''}
+                  onClick={() => { setMode(v); setState('') }}>{l}</button>
+              ))}
+            </div>
+            <p className="muted small">
+              {mode === 'off' && 'Müştərilərə heç nə getmir.'}
+              {mode === 'preview' && 'Mesajlar müştəriyə yox, hesabat gələn nömrənizə gəlir: “bu mesaj … nömrəsinə gedəcəkdi”. Yoxlamaq üçün.'}
+              {mode === 'live' && 'Mesajlar hər gün bu saatda müştərilərin özlərinə gedir.'}
+            </p>
+            <div className="add-time">
+              <label className="muted small" htmlFor="cm-time">Göndərmə vaxtı</label>
+              <TimeInput id="cm-time" value={time} onChange={(v) => { setTime(v); setState('') }} placeholder="18:30" />
+            </div>
+            <ErrorLine text={err} />
+            <div className="row-end">
+              {state === 'ok' && !dirty && <span className="muted">Yadda saxlanıldı</span>}
+              <button className="btn btn-primary" onClick={save} disabled={!dirty || state === 'saving'}>
+                {state === 'saving' ? 'Saxlanılır…' : 'Yadda saxla'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      {rows && rows.length > 0 && (
+        <>
+          <div className="card-h"><h2>Son göndərilənlər</h2><span className="muted small">son 30</span></div>
+          <ul className="cm-list">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <span className="name">{fmtJid(r.chat_jid)} <span className="muted small">· {shortDate(r.day)}{r.mode === 'preview' ? ' · sınaq' : ''}</span></span>
+                {r.sent_at && <span className="time">{timeBaku(r.sent_at)}</span>}
+                <span title={r.error ?? undefined}><Badge tone={STATUS[r.status][1]}>{STATUS[r.status][0]}</Badge></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 

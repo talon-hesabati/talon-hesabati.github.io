@@ -13,7 +13,7 @@ export type EventRow = {
   id: number; day: string; direction: Dir; happened_at: string; is_manual: boolean
   chat_jid: string | null; chat_name: string | null
   talon_id: number; seq: number | null; talon_no: string | null; plate: string | null
-  brand_model: string | null; needs_review: boolean; is_sent: boolean
+  brand_model: string | null; needs_review: boolean; is_sent: boolean; car_year: number | null
 }
 export type DayReport = {
   day: string; in_count: number; out_count: number; out_times: number
@@ -21,7 +21,7 @@ export type DayReport = {
 }
 export type TalonRow = {
   id: number; seq: number | null; talon_no: string | null; plate: string | null
-  brand_model: string | null; needs_review: boolean; note: string | null
+  brand_model: string | null; needs_review: boolean; note: string | null; car_year: number | null
   from_name: string | null; in_day: string | null; in_at: string | null
   out_count: number; last_out_at: string | null; first_out_day: string | null; is_left: boolean
 }
@@ -173,6 +173,7 @@ const ICONS: Record<string, ReactNode> = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  download: <path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15" />,
   alert: <><path d="M12 3.5L2.5 20h19L12 3.5z" /><path d="M12 10v4.5M12 17.5v.01" /></>,
 }
 export function Icon({ name, size = 18 }: { name: keyof typeof ICONS | string; size?: number }) {

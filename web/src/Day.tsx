@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go, who, TimeInput, isTime,
+  sb, addDays, fmtPlate, todayBaku, dayTitle, timeBaku, timeLoc, nowTimeBaku, bakuToIso, errText, go, who, TimeInput, isTime, isDay,
   Icon, Plate, Badge, Modal, ErrorLine,
   type DayReport, type EventRow, type ReportRow, type Dir,
 } from './lib'
+import { buildXlsx, dayLong, type ExcelEvent } from './excel'
 
 export default function DayPage({ day }: { day: string }) {
   const today = todayBaku()
@@ -23,7 +24,7 @@ export default function DayPage({ day }: { day: string }) {
       const [a, b, c] = await Promise.all([
         sb.rpc('day_report', { d: day }),
         sb.from('v_events')
-          .select('id,day,direction,happened_at,is_manual,chat_jid,chat_name,talon_id,seq,talon_no,plate,brand_model,needs_review,is_sent')
+          .select('id,day,direction,happened_at,is_manual,chat_jid,chat_name,talon_id,seq,talon_no,plate,brand_model,needs_review,is_sent,car_year')
           .eq('day', day).order('happened_at'),
         sb.from('daily_reports').select('id,day,slot,status,sent_at,in_count,out_count,left_count').eq('day', day),
       ])
@@ -97,6 +98,7 @@ export default function DayPage({ day }: { day: string }) {
                     <span className="seq">{e.seq ?? '–'}</span>
                     <span className="name">{who(e.chat_name)}</span>
                     <Plate plate={e.plate} talonNo={e.talon_no} />
+                    {e.car_year && <span className="year">{e.car_year}</span>}
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
                       {e.is_sent ? <Badge tone="blue">atıldı</Badge> : <Badge tone="amber">qalıb</Badge>}
@@ -118,6 +120,7 @@ export default function DayPage({ day }: { day: string }) {
                   <button className="row" onClick={() => setEdit(e)}>
                     <span className="name">{who(e.chat_name)}</span>
                     <Plate plate={e.plate} talonNo={e.talon_no} />
+                    {e.car_year && <span className="year">{e.car_year}</span>}
                     <span className="tags">
                       {e.needs_review && <Badge tone="red">yoxla</Badge>}
                       {lastSent && new Date(e.happened_at) > new Date(lastSent.sent_at!) &&
@@ -131,6 +134,8 @@ export default function DayPage({ day }: { day: string }) {
         </section>
       </div>
 
+      <ExcelCard key={'x' + day} day={day} />
+
       {rep && <NoteBox key={day} day={day} initial={rep.note ?? ''} />}
 
       {edit && (
@@ -141,6 +146,96 @@ export default function DayPage({ day }: { day: string }) {
         <AddForm day={day} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload() }} />
       )}
     </div>
+  )
+}
+
+// ---------- Excel çıxarışı ----------
+const EXCEL_COLS = 'day,direction,happened_at,talon_id,chat_jid,chat_name,plate,talon_no,car_year'
+const MAX_DAYS = 92
+
+type XEvent = ExcelEvent & { day: string }
+async function loadEvents(from: string, to: string): Promise<XEvent[]> {
+  const all: XEvent[] = []
+  for (let page = 0; ; page++) {
+    const { data, error } = await sb.from('v_events').select(EXCEL_COLS)
+      .gte('day', from).lte('day', to).order('happened_at').order('id')
+      .range(page * 1000, page * 1000 + 999)
+    if (error) throw error
+    all.push(...((data ?? []) as unknown as XEvent[]))
+    if (!data || data.length < 1000) break
+  }
+  return all
+}
+
+async function downloadExcel(from: string, to: string) {
+  const events = await loadEvents(from, to)
+  const byDay = new Map<string, ExcelEvent[]>()
+  for (const e of events) {
+    if (!byDay.has(e.day)) byDay.set(e.day, [])
+    byDay.get(e.day)!.push(e)
+  }
+  // Bir gün seçilibsə həmişə o gün; aralıqda yalnız talonu olan günlər (heç biri yoxdursa ilk gün boş)
+  const days = from === to || byDay.size === 0
+    ? [{ day: from, events: byDay.get(from) ?? [] }]
+    : [...byDay.keys()].sort().map((d) => ({ day: d, events: byDay.get(d)! }))
+  const bytes = buildXlsx(days)
+  const blob = new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = from === to ? `talon-hesabati-${from}.xlsx` : `talon-hesabati-${from}--${to}.xlsx`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+function ExcelCard({ day }: { day: string }) {
+  const today = todayBaku()
+  const [from, setFrom] = useState(day.slice(0, 8) + '01')
+  const [to, setTo] = useState(day)
+  const [busy, setBusy] = useState<'' | 'day' | 'range'>('')
+  const [err, setErr] = useState('')
+
+  async function run(kind: 'day' | 'range') {
+    setErr('')
+    const a = kind === 'day' ? day : from
+    const b = kind === 'day' ? day : to
+    if (kind === 'range') {
+      if (!isDay(a) || !isDay(b)) { setErr('Hər iki tarixi seçin.'); return }
+      if (a > b) { setErr('Başlanğıc tarixi sondan sonra ola bilməz.'); return }
+      if ((Date.parse(b) - Date.parse(a)) / 86_400_000 + 1 > MAX_DAYS) { setErr(`Bir dəfəyə ən çox ${MAX_DAYS} gün seçin.`); return }
+    }
+    setBusy(kind)
+    try { await downloadExcel(a, b) } catch (e) { setErr(errText(e as Error)) }
+    setBusy('')
+  }
+
+  return (
+    <section className="card">
+      <div className="card-h"><h2>Excel çıxarışı</h2></div>
+      <div className="pad">
+        <p className="muted small">Aldıqlarım və Verdiklərim: kontakt nömrəsi, maşın nömrəsi, maşının ili. Eyni sətir eyni talondur.</p>
+        <div className="row-start">
+          <button className="btn btn-primary" onClick={() => run('day')} disabled={!!busy}>
+            <Icon name="download" size={16} /> {busy === 'day' ? 'Hazırlanır…' : `${dayLong(day)} — Excel yüklə`}
+          </button>
+        </div>
+        <div className="excel-range">
+          <label>Başlanğıc
+            <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label>Son
+            <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <button className="btn" onClick={() => run('range')} disabled={!!busy}>
+            <Icon name="download" size={16} /> {busy === 'range' ? 'Hazırlanır…' : 'Aralığı yüklə'}
+          </button>
+        </div>
+        <p className="muted small">Aralıqda hər gün ayrı vərəqdədir (yalnız talonu olan günlər).</p>
+        <ErrorLine text={err} />
+      </div>
+    </section>
   )
 }
 
@@ -174,8 +269,17 @@ function NoteBox({ day, initial }: { day: string; initial: string }) {
   )
 }
 
+// İl: boş → null, düzgün il → rəqəm, səhv → undefined
+const YEAR_ERR = 'Maşının ilini 4 rəqəmlə yazın, məsələn 2018.'
+function parseYear(v: string): number | null | undefined {
+  const t = v.trim()
+  if (!t) return null
+  const n = Number(t)
+  return /^\d{4}$/.test(t) && n >= 1950 && n <= new Date().getFullYear() + 1 ? n : undefined
+}
+
 // ---------- Talona düzəliş (Gün və Talonlar səhifələri üçün) ----------
-type TalonForm = { talon_no: string; plate: string; brand_model: string; needs_review: boolean; note: string }
+type TalonForm = { talon_no: string; plate: string; brand_model: string; car_year: string; needs_review: boolean; note: string }
 
 export function EditPanel({ talonId, event, onClose, onChanged }: {
   talonId: number; event?: EventRow; onClose: () => void; onChanged: () => void
@@ -187,12 +291,12 @@ export function EditPanel({ talonId, event, onClose, onChanged }: {
   const [confirmDel, setConfirmDel] = useState(false)
 
   useEffect(() => {
-    sb.from('talons').select('seq,talon_no,plate,brand_model,needs_review,note').eq('id', talonId).maybeSingle()
+    sb.from('talons').select('seq,talon_no,plate,brand_model,car_year,needs_review,note').eq('id', talonId).maybeSingle()
       .then(({ data, error }) => {
         if (error || !data) { setErr(error ? errText(error) : 'Talon tapılmadı.'); return }
         setSeq(data.seq)
         setF({
-          talon_no: data.talon_no ?? '', plate: fmtPlate(data.plate), brand_model: data.brand_model ?? '',
+          talon_no: data.talon_no ?? '', plate: fmtPlate(data.plate), brand_model: data.brand_model ?? '', car_year: data.car_year ? String(data.car_year) : '',
           needs_review: data.needs_review, note: data.note ?? '',
         })
       })
@@ -202,8 +306,11 @@ export function EditPanel({ talonId, event, onClose, onChanged }: {
     e.preventDefault()
     if (!f) return
     if (!f.talon_no.trim() && !f.plate.trim()) { setErr('Nişan və ya talon nömrəsi yazın.'); return }
+    const year = parseYear(f.car_year)
+    if (year === undefined) { setErr(YEAR_ERR); return }
     setBusy(true); setErr('')
     const { error } = await sb.from('talons').update({
+      car_year: year,
       talon_no: f.talon_no.trim() || null, plate: f.plate.trim() || null,
       brand_model: f.brand_model.trim() || null, needs_review: f.needs_review, note: f.note.trim() || null,
     }).eq('id', talonId)
@@ -246,6 +353,9 @@ export function EditPanel({ talonId, event, onClose, onChanged }: {
           <label>Marka / model
             <input value={f.brand_model} onChange={(e) => set('brand_model', e.target.value)} autoComplete="off" />
           </label>
+          <label>Maşının ili
+            <input value={f.car_year} onChange={(e) => set('car_year', e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="2018" autoComplete="off" />
+          </label>
           <label className="check">
             <input type="checkbox" checked={f.needs_review} onChange={(e) => set('needs_review', e.target.checked)} />
             Yoxlanmalıdır
@@ -284,6 +394,7 @@ function AddForm({ day, onClose, onDone }: { day: string; onClose: () => void; o
   const [dir, setDir] = useState<Dir>('in')
   const [plate, setPlate] = useState('')
   const [talonNo, setTalonNo] = useState('')
+  const [year, setYear] = useState('')
   const [name, setName] = useState('')
   const [time, setTime] = useState(day === todayBaku() ? nowTimeBaku() : '12:00')
   const [err, setErr] = useState('')
@@ -293,10 +404,12 @@ function AddForm({ day, onClose, onDone }: { day: string; onClose: () => void; o
     e.preventDefault()
     if (!plate.trim() && !talonNo.trim()) { setErr('Nişan və ya talon nömrəsi yazın.'); return }
     if (!isTime(time)) { setErr('Vaxtı 24 saat formatında yazın, məsələn 14:30.'); return }
+    const y = parseYear(year)
+    if (y === undefined) { setErr(YEAR_ERR); return }
     setBusy(true); setErr('')
     const { error } = await sb.rpc('add_manual_event', {
       p_direction: dir, p_plate: plate.trim() || null, p_talon_no: talonNo.trim() || null,
-      p_chat_name: name.trim() || null, p_at: bakuToIso(day, time),
+      p_chat_name: name.trim() || null, p_at: bakuToIso(day, time), p_year: y,
     })
     setBusy(false)
     if (error) setErr(errText(error)); else onDone()
@@ -314,6 +427,9 @@ function AddForm({ day, onClose, onDone }: { day: string; onClose: () => void; o
         </label>
         <label>Talon nömrəsi
           <input value={talonNo} onChange={(e) => setTalonNo(e.target.value)} className="mono" placeholder="MF18745802" autoComplete="off" />
+        </label>
+        <label>Maşının ili
+          <input value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="2018" autoComplete="off" />
         </label>
         <label>{dir === 'in' ? 'Kimdən' : 'Kimə'}
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seyidi" autoComplete="off" />

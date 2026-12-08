@@ -214,6 +214,15 @@ input.mono { text-transform: uppercase; }
   font-size: 13px; letter-spacing: .02em; white-space: nowrap; background: var(--surface);
 }
 .plate-alt { color: var(--muted); }
+.year { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.row-start { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.excel-range { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.excel-range label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+.excel-range input { min-width: 150px; }
+.cm-list { list-style: none; margin: 0; padding: 0; }
+.cm-list li { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 14px; }
+.cm-list li + li { border-top: 1px solid var(--line); }
+.cm-list .name { flex: 1; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .b-green { background: var(--green-bg); color: var(--green); }
