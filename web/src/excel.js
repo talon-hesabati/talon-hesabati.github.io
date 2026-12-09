@@ -10,18 +10,23 @@ export function dayLong(day) {
   return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]
 }
 
-/** 994501111111@s.whatsapp.net → "050 111 11 11"; nömrə yoxdursa ad */
+/** WhatsApp profil adı: süslü hərflər adi hərfə çevrilir; içində hərf yoxdursa ("." , "🇦🇿") ad sayılmır */
+export function cleanName(name) {
+  const n = String(name || '').normalize('NFKC').replace(/\s+/g, ' ').trim()
+  return n && !n.includes('@') && /\p{L}/u.test(n) ? n : ''
+}
+
+/** 994501111111@s.whatsapp.net + "Əli" → "Əli · 050 111 11 11"; adı yoxdursa yalnız nömrə; qrupda qrupun adı */
 export function contactLabel(jid, name) {
   const j = String(jid || '')
+  const n = cleanName(name)
   if (j.endsWith('@s.whatsapp.net')) {
     const d = j.split('@')[0]
-    if (/^994\d{9}$/.test(d)) return '0' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10)
-    return '+' + d
+    const num = /^994\d{9}$/.test(d) ? '0' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10) : '+' + d
+    return n ? n + ' · ' + num : num
   }
-  const n = String(name || '').trim()
-  if (n && !n.includes('@')) return n
-  if (j.endsWith('@g.us')) return 'Qrup'
-  return 'Naməlum'
+  if (j.endsWith('@g.us')) return n ? 'Qrup: ' + n : 'Qrup'
+  return n || 'Naməlum'
 }
 
 /**
@@ -120,7 +125,7 @@ function sheetXml(day, rows) {
   x.push('<row r="1" ht="24" customHeight="1">' + cellStr('A1', 1, 'Talon hesabatı · ' + dayLong(day)) + '</row>')
   x.push('<row r="2" ht="22" customHeight="1">' + cellStr('A2', 2, 'ALDIQLARIM') + cellEmpty('B2', 2) + cellEmpty('C2', 2) +
     cellStr('E2', 3, 'VERDİKLƏRİM') + cellEmpty('F2', 3) + cellEmpty('G2', 3) + '</row>')
-  const H = ['Kontakt nömrəsi', 'Maşın nömrəsi', 'Maşının ili']
+  const H = ['Kontakt (ad · nömrə)', 'Maşın nömrəsi', 'Maşının ili']
   x.push('<row r="3" ht="18" customHeight="1">' +
     cellStr('A3', 4, H[0]) + cellStr('B3', 4, H[1]) + cellStr('C3', 5, H[2]) +
     cellStr('E3', 6, H[0]) + cellStr('F3', 6, H[1]) + cellStr('G3', 7, H[2]) + '</row>')
@@ -140,7 +145,7 @@ function sheetXml(day, rows) {
     x.push('<row r="' + n + '" ht="20" customHeight="1">' + c + '</row>')
   })
   const last = Math.max(4, 3 + rows.length)
-  const widths = [17, 15, 13, 3, 17, 15, 13]
+  const widths = [30, 12, 8, 3, 30, 12, 8]
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
     '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +

@@ -10,6 +10,7 @@ export type ExcelEvent = {
 }
 export type LedgerSide = { contact: string; plate: string; year: number | null }
 export function dayLong(day: string): string
+export function cleanName(name: string | null): string
 export function contactLabel(jid: string | null, name: string | null): string
 export function ledger(events: ExcelEvent[]): [LedgerSide | null, LedgerSide | null][]
 export function buildXlsx(days: { day: string; events: ExcelEvent[] }[]): Uint8Array
