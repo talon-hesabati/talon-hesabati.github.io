@@ -441,12 +441,12 @@ alter table public.settings add column if not exists customer_msg_time time not 
 -- bu nömrələrə müştəri mesajı getmir (müştərinin öz nömrələri)
 alter table public.settings add column if not exists customer_msg_skip text[] not null
   default array['994508991793', '994507766764'];
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'settings_customer_msg_mode_chk') then
     alter table public.settings add constraint settings_customer_msg_mode_chk
       check (customer_msg_mode in ('off', 'preview', 'live'));
   end if;
-end $;
+end $$;
 
 create table if not exists public.customer_messages (
   id         bigint generated always as identity primary key,
@@ -503,7 +503,7 @@ create or replace function public.ingest_precheck(
   p_msg_id text, p_chat_jid text, p_chat_name text, p_is_group boolean,
   p_direction text, p_sha text, p_ts timestamptz
 ) returns jsonb
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare
   v_owner text;
   v_selected boolean;
@@ -556,21 +556,28 @@ begin
 
   insert into ingest_log values (p_msg_id, 'pending_ocr', null) on conflict (wa_message_id) do nothing;
   return jsonb_build_object('action', 'need_ocr');
-end $;
+end $$;
 
 -- ---------- AI oxudu: ili də yaz ----------
 drop function if exists public.ingest_talon(text,text,text,text,timestamptz,boolean,text,text,text,boolean);
+-- Maşın nömrəsi (+ il) üzrə tutuşdurma: bax MASIN_NOMRESI.sql
+create index if not exists talons_plate_idx on public.talons (plate);
+
 create or replace function public.ingest_talon(
   p_msg_id text, p_chat_jid text, p_direction text, p_sha text, p_ts timestamptz,
   p_is_talon boolean, p_talon_no text, p_plate text, p_brand text, p_confident boolean,
   p_year integer default null
 ) returns jsonb
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare
-  v_no    text := norm_code(p_talon_no);
-  v_plate text := norm_code(p_plate);
-  v_year  smallint := case when p_year between 1950 and extract(year from now())::int + 1 then p_year end;
-  v_talon bigint;
+  v_no     text := norm_code(p_talon_no);
+  v_plate  text := norm_code(p_plate);
+  v_year   smallint := case when p_year between 1950 and extract(year from now())::int + 1 then p_year end;
+  v_no_ok  boolean;
+  v_talon  bigint;
+  v_t      talons%rowtype;
+  v_note   text;
+  v_review boolean := false;
   v_status text := 'matched';
 begin
   if not coalesce(p_is_talon, false) or (v_no is null and v_plate is null) then
@@ -579,28 +586,71 @@ begin
     return jsonb_build_object('action', 'skip', 'reason', 'not_a_talon');
   end if;
 
-  if v_no is not null then
-    select id into v_talon from talons where talon_no = v_no;
-  end if;
-  if v_talon is null and v_plate is not null then
+  v_no_ok := v_no ~ '^[A-Z]{2}[0-9]{8}$';
+
+  -- eyni anda gələn şəkillər növbə ilə yazılsın (dublikat talon olmasın)
+  perform pg_advisory_xact_lock(hashtext('talon_ingest'));
+
+  -- 1) Maşın nömrəsi (+ il) üzrə, son 60 gün
+  if v_plate is not null then
     select t.id into v_talon from talons t
      where t.plate = v_plate
-       and (v_no is null or t.talon_no is null)
+       and t.created_at > now() - interval '60 days'
+       and (v_year is null or t.car_year is null or t.car_year = v_year)
      order by t.created_at desc limit 1;
+
+    if v_talon is null and v_year is not null and exists (
+         select 1 from talons t
+          where t.plate = v_plate and t.created_at > now() - interval '60 days'
+            and t.car_year is not null and t.car_year <> v_year) then
+      v_review := true;
+      v_note := 'Eyni maşın nömrəsi, fərqli il (' || v_year || ') - yoxlayın';
+    end if;
   end if;
 
+  -- 2) Talon nömrəsi üzrə
+  if v_talon is null and v_no is not null then
+    select id into v_talon from talons where talon_no = v_no;
+    if v_talon is not null and v_plate is not null then
+      select * into v_t from talons where id = v_talon;
+      if v_t.plate is not null and v_t.plate <> v_plate then
+        v_review := true;
+        v_note := 'Maşın nömrəsi fərqli oxundu: ' || v_plate;
+      end if;
+    end if;
+  end if;
+
+  -- 3) Yeni talon
   if v_talon is null then
-    insert into talons (talon_no, plate, brand_model, car_year, needs_review)
+    insert into talons (talon_no, plate, brand_model, car_year, needs_review, note)
     values (v_no, v_plate, nullif(p_brand, ''), v_year,
-            not coalesce(p_confident, false) or v_no is null or p_direction = 'out')
+            v_review or not coalesce(p_confident, false) or v_no is null or p_direction = 'out',
+            v_note)
     returning id into v_talon;
     v_status := 'created';
   else
+    select * into v_t from talons where id = v_talon;
+
+    -- talon nömrəsi fərqli oxunubsa: yaxşı formatlı nömrə köhnə pis nömrəni əvəz edir
+    if v_no is not null and v_t.talon_no is not null and v_t.talon_no <> v_no then
+      if v_no_ok and v_t.talon_no !~ '^[A-Z]{2}[0-9]{8}$'
+         and not exists (select 1 from talons where talon_no = v_no) then
+        update talons set talon_no = v_no where id = v_talon;
+      else
+        v_review := true;
+        v_note := concat_ws('; ', v_note, 'Talon nömrəsi fərqli oxundu: ' || v_no);
+      end if;
+    end if;
+
     update talons set
-      talon_no    = coalesce(talon_no, v_no),
-      plate       = coalesce(plate, v_plate),
-      brand_model = coalesce(brand_model, nullif(p_brand, '')),
-      car_year    = coalesce(car_year, v_year)
+      talon_no     = coalesce(talon_no,
+                       case when not exists (select 1 from talons where talon_no = v_no) then v_no end),
+      plate        = coalesce(plate, v_plate),
+      brand_model  = coalesce(brand_model, nullif(p_brand, '')),
+      car_year     = coalesce(car_year, v_year),
+      needs_review = needs_review or v_review,
+      note         = case when v_note is null then note else concat_ws('; ', note, v_note) end,
+      updated_at   = now()
      where id = v_talon;
   end if;
 
@@ -611,7 +661,7 @@ begin
   insert into ingest_log values (p_msg_id, v_status, 'ocr')
     on conflict (wa_message_id) do update set status = v_status, reason = 'ocr';
   return jsonb_build_object('action', v_status, 'talon_id', v_talon);
-end $;
+end $$;
 revoke all on function public.ingest_talon(text,text,text,text,timestamptz,boolean,text,text,text,boolean,integer) from public, anon, authenticated;
 grant execute on function public.ingest_talon(text,text,text,text,timestamptz,boolean,text,text,text,boolean,integer) to service_role;
 
@@ -621,7 +671,7 @@ create or replace function public.add_manual_event(
   p_direction text, p_plate text, p_talon_no text, p_chat_name text, p_at timestamptz default now(),
   p_year integer default null
 ) returns bigint
-language plpgsql security invoker set search_path = public as $
+language plpgsql security invoker set search_path = public as $$
 declare
   v_no text := norm_code(p_talon_no);
   v_plate text := norm_code(p_plate);
@@ -642,14 +692,14 @@ begin
   insert into talon_events (talon_id, direction, chat_name, happened_at, is_manual)
   values (v_talon, p_direction, nullif(p_chat_name, ''), p_at, true);
   return v_talon;
-end $;
+end $$;
 revoke all on function public.add_manual_event(text,text,text,text,timestamptz,integer) from public, anon;
 grant execute on function public.add_manual_event(text,text,text,text,timestamptz,integer) to authenticated, service_role;
 
 -- ---------- Müştəri mesajları vaxtı çatıb? (gündə bir dəfə, hər rejim üçün) ----------
 -- Qaytarır: { day, mode, items:[{ id, jid, received:[...], given:[...] }] } və ya null
 create or replace function public.claim_customer_batch() returns jsonb
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare
   v_now  timestamp := now() at time zone local_tz();
   v_day  date := (now() at time zone local_tz())::date;
@@ -700,7 +750,7 @@ begin
     into v_list from ins i;
 
   return jsonb_build_object('day', v_day, 'mode', s.customer_msg_mode, 'items', coalesce(v_list, '[]'::jsonb));
-end $;
+end $$;
 revoke all on function public.claim_customer_batch() from public, anon, authenticated;
 grant execute on function public.claim_customer_batch() to service_role;
 
